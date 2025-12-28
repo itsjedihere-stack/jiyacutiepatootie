@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday Jawaria!</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Pacifico&family=Quicksand:wght@300;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Custom Fonts */
+        .font-header { family: 'Fredoka One', cursive; }
+        .font-script { font-family: 'Pacifico', cursive; }
+        .font-body { font-family: 'Quicksand', sans-serif; }
+
+        /* Background */
+        body {
+            background-color: #ffe6e9; /* Light pink base */
+            overflow: hidden; /* Prevent scrollbars from floating elements */
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="pink"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>') 10 10, auto;
+        }
+
+        /* Floating Balloon/Cat Animation */
+        @keyframes floatUp {
+            0% { transform: translateY(110vh) rotate(0deg); opacity: 0.8; }
+            100% { transform: translateY(-20vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* Text Bounce */
+        .bounce-text {
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(-5%); }
+            50% { transform: translateY(5%); }
+        }
+
+        /* Glassmorphism Cards */
+        .glass {
+            background: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            position: relative; /* For positioning cats */
+        }
+
+        /* Interactive Element Styles */
+        .floater {
+            position: absolute;
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.2s;
+            z-index: 10;
+        }
+        .floater:hover {
+            transform: scale(1.2);
+        }
+
+        .cursor-trail {
+            position: absolute;
+            pointer-events: none;
+            animation: fadeOut 1s linear forwards;
+            z-index: 50;
+        }
+
+        @keyframes fadeOut {
+            to { transform: translateY(-20px) scale(0); opacity: 0; }
+        }
+
+        /* Pop Message */
+        .pop-msg {
+            position: absolute;
+            font-family: 'Fredoka One', cursive;
+            color: white;
+            font-size: 1.2rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            pointer-events: none;
+            animation: popUp 1s ease-out forwards;
+            z-index: 20;
+        }
+        @keyframes popUp {
+            0% { transform: scale(0.5); opacity: 1; }
+            100% { transform: scale(1.5) translateY(-50px); opacity: 0; }
+        }
+
+        /* Cat Decoration Specifics */
+        .cat-decor {
+            position: absolute;
+            font-size: 3rem;
+            z-index: 20;
+            pointer-events: none;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+        }
+    </style>
+</head>
+<body class="h-screen w-screen relative text-slate-800 font-body">
+
+    <!-- Start Overlay -->
+    <div id="start-overlay" class="fixed inset-0 z-50 bg-pink-100 flex flex-col items-center justify-center transition-opacity duration-1000">
+        <h1 class="text-4xl md:text-6xl font-script mb-8 text-pink-500 text-center px-4 animate-pulse">For Jawaria...</h1>
+        <button id="start-btn" class="px-10 py-4 bg-white text-pink-500 rounded-full font-bold text-2xl shadow-xl hover:scale-105 hover:bg-pink-50 transition transform border-2 border-pink-200">
+            Click to Enter 🐾
+        </button>
+    </div>
+
+    <!-- Canvas for Confetti Background -->
+    <canvas id="canvas" class="fixed inset-0 pointer-events-none z-0"></canvas>
+
+    <!-- Main Content -->
+    <div class="relative z-10 flex flex-col items-center justify-center h-full w-full p-4 text-center">
+        
+        <!-- Header -->
+        <h1 class="bounce-text font-header text-4xl md:text-6xl mb-4 drop-shadow-md text-pink-600">
+            Happy Birthday <br/><span class="font-script text-yellow-500">Jawaria!</span>
+        </h1>
+
+        <p class="text-base md:text-xl mb-8 font-semibold opacity-80 text-slate-600">
+            Counting down the seconds until your magic moment...
+        </p>
+
+        <!-- Countdown Timer -->
+        <!-- Layout: One big box for Days (col-span-3), 3 small boxes for others -->
+        <div id="countdown-container" class="grid grid-cols-3 gap-4 w-full max-w-lg relative">
+            <!-- Items injected by JS -->
+        </div>
+
+        <!-- Birthday Message (Hidden by default) -->
+        <div id="birthday-message" class="hidden mt-8 p-6 glass animate-bounce">
+            <h2 class="text-3xl font-header text-pink-600">IT'S YOUR DAY!</h2>
+            <p class="text-lg mt-2 text-slate-700">Make a wish! 🎉</p>
+        </div>
+
+    </div>
+
+    <script>
+        // --- Configuration ---
+        const NAME = "Jawaria";
+        const BIRTH_MONTH = 2; // March (0-indexed, so 0=Jan, 1=Feb, 2=Mar)
+        const BIRTH_DAY = 31;
+        
+        // --- State ---
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const startOverlay = document.getElementById('start-overlay');
+        const startBtn = document.getElementById('start-btn');
+
+        // --- Initialization ---
+        startBtn.addEventListener('click', () => {
+            // Fade out overlay
+            startOverlay.style.opacity = '0';
+            setTimeout(() => startOverlay.remove(), 1000);
+            
+            // Start the fun
+            resizeCanvas();
+            initFloaters();
+            startBackgroundConfetti();
+            updateCountdown();
+        });
+
+        // --- Countdown Logic ---
+        function updateCountdown() {
+            const now = new Date();
+            let year = now.getFullYear();
+            
+            // Birthday Target
+            let nextBirthday = new Date(year, BIRTH_MONTH, BIRTH_DAY);
+            
+            // If birthday passed this year, go to next year
+            if (now > nextBirthday.getTime() + (24 * 60 * 60 * 1000)) { 
+                nextBirthday = new Date(year + 1, BIRTH_MONTH, BIRTH_DAY);
+            }
+
+            const diff = nextBirthday - now;
+            const isBirthdayToday = (now.getMonth() === BIRTH_MONTH && now.getDate() === BIRTH_DAY);
+
+            if (isBirthdayToday) {
+                document.getElementById('countdown-container').classList.add('hidden');
+                document.getElementById('birthday-message').classList.remove('hidden');
+                confettiIntensity = 5; 
+            } else {
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+                renderCountdown(days, hours, minutes, seconds);
+            }
+        }
+
+        function renderCountdown(d, h, m, s) {
+            const container = document.getElementById('countdown-container');
+            
+            // Big Box for Days
+            const daysHTML = `
+                <div class="glass col-span-3 p-6 flex flex-col items-center justify-center transform transition hover:scale-105 relative">
+                    <!-- Sleeping Cat on Top -->
+                    <div class="cat-decor" style="top: -45px; right: 20px; font-size: 3.5rem;">🐈</div>
+                    <span class="text-4xl mb-2">🎈</span>
+                    <span class="text-6xl md:text-8xl font-header font-bold text-pink-500 drop-shadow-sm leading-none">
+                        ${String(d).padStart(2, '0')}
+                    </span>
+                    <span class="text-xl md:text-2xl font-script text-slate-600">Days Left</span>
+                </div>
+            `;
+
+            // Small Boxes for H/M/S
+            const smallBoxClass = "glass col-span-1 p-3 flex flex-col items-center justify-center transform transition hover:scale-105 relative";
+            
+            const hoursHTML = `
+                <div class="${smallBoxClass}">
+                     <!-- Peeking Cat -->
+                    <div class="cat-decor" style="bottom: -20px; left: -10px; font-size: 2rem; transform: rotate(-45deg);">🐱</div>
+                    <span class="text-xl mb-1">🕯️</span>
+                    <span class="text-3xl md:text-4xl font-header font-bold text-pink-400">
+                        ${String(h).padStart(2, '0')}
+                    </span>
+                    <span class="text-xs md:text-sm font-script text-slate-500">Hours</span>
+                </div>
+            `;
+
+            const minsHTML = `
+                <div class="${smallBoxClass}">
+                    <span class="text-xl mb-1">💖</span>
+                    <span class="text-3xl md:text-4xl font-header font-bold text-pink-400">
+                        ${String(m).padStart(2, '0')}
+                    </span>
+                    <span class="text-xs md:text-sm font-script text-slate-500">Mins</span>
+                </div>
+            `;
+
+            const secsHTML = `
+                <div class="${smallBoxClass}">
+                     <!-- Stretching Cat -->
+                    <div class="cat-decor" style="top: -25px; right: -5px; font-size: 2rem;">😸</div>
+                    <span class="text-xl mb-1">✨</span>
+                    <span class="text-3xl md:text-4xl font-header font-bold text-pink-400">
+                        ${String(s).padStart(2, '0')}
+                    </span>
+                    <span class="text-xs md:text-sm font-script text-slate-500">Secs</span>
+                </div>
+            `;
+
+            container.innerHTML = daysHTML + hoursHTML + minsHTML + secsHTML;
+        }
+
+        setInterval(updateCountdown, 1000);
+
+        // --- Interactive Floaters ---
+        const messages = [
+            `Love you ${NAME}!`, "Almost there!", "You're amazing!", 
+            "Meow!", "Purrfect Day!", "Best Girl!", "March 31st!", "Wait for it..."
+        ];
+
+        const shapes = ['🎈', '⭐', '❤️', '🦋', '🌸', '🐱', '🐈', '🐈‍⬛', '😸', '😻'];
+
+        function createFloater() {
+            const el = document.createElement('div');
+            el.classList.add('floater');
+            el.innerText = shapes[Math.floor(Math.random() * shapes.length)];
+            
+            const size = Math.random() * 2 + 1.5; 
+            const startLeft = Math.random() * 90 + 5; 
+            const duration = Math.random() * 5 + 8; 
+
+            el.style.fontSize = `${size}rem`;
+            el.style.left = `${startLeft}%`;
+            el.style.bottom = '-10vh';
+            el.style.animation = `floatUp ${duration}s linear forwards`;
+
+            el.addEventListener('click', (e) => {
+                popElement(e.clientX, e.clientY);
+                el.remove();
+            });
+
+            document.body.appendChild(el);
+
+            setTimeout(() => {
+                if(document.body.contains(el)) el.remove();
+            }, duration * 1000);
+        }
+
+        function popElement(x, y) {
+            const msg = document.createElement('div');
+            msg.classList.add('pop-msg');
+            msg.innerText = messages[Math.floor(Math.random() * messages.length)];
+            msg.style.left = `${x}px`;
+            msg.style.top = `${y}px`;
+            
+            const colors = ['#FF6B6B', '#4ECDC4', '#FFE66D', '#FF9F1C', '#FF99C8'];
+            msg.style.color = colors[Math.floor(Math.random() * colors.length)];
+            
+            document.body.appendChild(msg);
+            setTimeout(() => msg.remove(), 1000);
+        }
+
+        function initFloaters() {
+            setInterval(createFloater, 800);
+        }
+
+        // --- Cursor Trail ---
+        document.addEventListener('mousemove', (e) => {
+            if(Math.random() > 0.5) return; 
+            const trail = document.createElement('div');
+            trail.classList.add('cursor-trail');
+            trail.innerHTML = Math.random() > 0.8 ? '🐱' : '❤️'; 
+            trail.style.left = `${e.pageX}px`;
+            trail.style.top = `${e.pageY}px`;
+            trail.style.fontSize = `${Math.random() * 10 + 10}px`;
+            document.body.appendChild(trail);
+            
+            setTimeout(() => trail.remove(), 1000);
+        });
+
+        // --- Animated Background (Confetti) ---
+        let confettiIntensity = 1; 
+        const particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function createConfettiParticle() {
+            const colors = ['#a864fd', '#29cdff', '#78ff44', '#ff718d', '#fdff6a'];
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: -10,
+                vx: (Math.random() - 0.5) * 2,
+                vy: Math.random() * 2 + 1,
+                life: 300,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                size: Math.random() * 6 + 4,
+                tilt: Math.random() * 10,
+                tiltAngle: Math.random() * 0.1
+            });
+        }
+
+        function startBackgroundConfetti() {
+            loopConfetti();
+        }
+
+        function loopConfetti() {
+            requestAnimationFrame(loopConfetti);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (Math.random() < 0.3 * confettiIntensity) {
+                createConfettiParticle();
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.life--;
+                
+                if (p.life <= 0 || p.y > canvas.height + 20) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                p.x += p.vx;
+                p.y += p.vy;
+                p.tilt += p.tiltAngle;
+
+                ctx.beginPath();
+                ctx.lineWidth = p.size / 2;
+                ctx.strokeStyle = p.color;
+                ctx.moveTo(p.x + p.tilt + (p.size / 4), p.y);
+                ctx.lineTo(p.x + p.tilt, p.y + p.tilt + (p.size / 4));
+                ctx.stroke();
+            }
+        }
+    </script>
+</body>
+</html>
